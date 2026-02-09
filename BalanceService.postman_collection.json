@@ -1,0 +1,1059 @@
+{
+  "info": {
+    "name": "Balance Service API Tests",
+    "description": "Полный набор тестов.\n❗ Требуется запуск с профилем 'test':\n./gradlew bootRun --args='--spring.profiles.active=test'",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Подготовка: создание и пополнение счетов",
+      "item": [
+        {
+          "name": "✅ Создать счёт #1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Has walletId\", function () {",
+                  "    pm.expect(jsonData).to.have.property('walletId');",
+                  "    pm.environment.set(\"account1_id\", jsonData.walletId);",
+                  "    console.log('Account 1 created: ' + jsonData.walletId);",
+                  "});",
+                  "",
+                  "pm.test(\"Balance is 0\", function () {",
+                  "    pm.expect(jsonData.balance).to.eql(0);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8080/accounts",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts"]
+            }
+          }
+        },
+        {
+          "name": "✅ Пополнить счёт #1 на 1000",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// Проверяем баланс после пополнения",
+                  "pm.sendRequest({",
+                  "    url: 'http://localhost:8080/accounts/' + pm.environment.get(\"account1_id\") + '/balance',",
+                  "    method: 'GET'",
+                  "}, function (err, res) {",
+                  "    if (!err) {",
+                  "        var balance = res.json().balance;",
+                  "        pm.test(\"Balance is 1000 after funding\", function () {",
+                  "            pm.expect(balance).to.eql(1000);",
+                  "        });",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/test/accounts/{{account1_id}}/fund?amount=1000",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["test", "accounts", "{{account1_id}}", "fund"],
+              "query": [
+                {
+                  "key": "amount",
+                  "value": "1000"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "✅ Создать счёт #2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Has walletId\", function () {",
+                  "    pm.expect(jsonData).to.have.property('walletId');",
+                  "    pm.environment.set(\"account2_id\", jsonData.walletId);",
+                  "    console.log('Account 2 created: ' + jsonData.walletId);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8080/accounts",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts"]
+            }
+          }
+        },
+        {
+          "name": "✅ Создать счёт #3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Has walletId\", function () {",
+                  "    pm.expect(jsonData).to.have.property('walletId');",
+                  "    pm.environment.set(\"account3_id\", jsonData.walletId);",
+                  "    console.log('Account 3 created: ' + jsonData.walletId);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8080/accounts",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Получение баланса",
+      "item": [
+        {
+          "name": "✅ Баланс пополненного счёта",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Balance is 1000.00\", function () {",
+                  "    pm.expect(jsonData.balance).to.eql(1000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/accounts/{{account1_id}}/balance",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "{{account1_id}}", "balance"]
+            }
+          }
+        },
+        {
+          "name": "✅ Баланс пустого счёта",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Balance is 0.00\", function () {",
+                  "    pm.expect(jsonData.balance).to.eql(0);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/accounts/{{account2_id}}/balance",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "{{account2_id}}", "balance"]
+            }
+          }
+        },
+        {
+          "name": "❌ Баланс несуществующего счёта",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Error message contains 'not found'\", function () {",
+                  "    pm.expect(pm.response.text().toLowerCase()).to.include(\"not found\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/accounts/999999999999999/balance",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "999999999999999", "balance"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Переводы (позитивные сценарии)",
+      "item": [
+        {
+          "name": "✅ Перевод 300 с #1 на #2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Source balance is 700\", function () {",
+                  "    pm.expect(jsonData.balance).to.eql(700);",
+                  "});",
+                  "",
+                  "// Проверяем баланс получателя",
+                  "pm.sendRequest({",
+                  "    url: 'http://localhost:8080/accounts/' + pm.environment.get(\"account2_id\") + '/balance',",
+                  "    method: 'GET'",
+                  "}, function (err, res) {",
+                  "    if (!err) {",
+                  "        var targetBalance = res.json().balance;",
+                  "        pm.test(\"Target balance is 300\", function () {",
+                  "            pm.expect(targetBalance).to.eql(300);",
+                  "        });",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": {{account1_id}},\n  \"targetWalletId\": {{account2_id}},\n  \"amount\": 300\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        },
+        {
+          "name": "✅ Перевод 100 с #1 на #3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Source balance is 600\", function () {",
+                  "    pm.expect(jsonData.balance).to.eql(600);",
+                  "});",
+                  "",
+                  "// Проверяем баланс получателя",
+                  "pm.sendRequest({",
+                  "    url: 'http://localhost:8080/accounts/' + pm.environment.get(\"account3_id\") + '/balance',",
+                  "    method: 'GET'",
+                  "}, function (err, res) {",
+                  "    if (!err) {",
+                  "        var targetBalance = res.json().balance;",
+                  "        pm.test(\"Target balance is 100\", function () {",
+                  "            pm.expect(targetBalance).to.eql(100);",
+                  "        });",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": {{account1_id}},\n  \"targetWalletId\": {{account3_id}},\n  \"amount\": 100\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        },
+        {
+          "name": "✅ Перевод с минимальной суммой (0.01)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Transfer with 0.01 successful\", function () {",
+                  "    pm.expect(jsonData.balance).to.be.a('number');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": {{account1_id}},\n  \"targetWalletId\": {{account2_id}},\n  \"amount\": 0.01\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Переводы (негативные сценарии)",
+      "item": [
+        {
+          "name": "❌ Перевод с недостаточным балансом",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Error contains 'Insufficient funds'\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"Insufficient funds\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": {{account1_id}},\n  \"targetWalletId\": {{account2_id}},\n  \"amount\": 10000\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        },
+        {
+          "name": "❌ Перевод самому себе",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Error contains 'same'\", function () {",
+                  "    pm.expect(pm.response.text().toLowerCase()).to.include(\"same\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": {{account1_id}},\n  \"targetWalletId\": {{account1_id}},\n  \"amount\": 100\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        },
+        {
+          "name": "❌ Перевод с отрицательной суммой",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Error contains 'positive'\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"positive\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": {{account1_id}},\n  \"targetWalletId\": {{account2_id}},\n  \"amount\": -50\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        },
+        {
+          "name": "❌ Перевод с нулевой суммой",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Error contains 'positive'\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"positive\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": {{account1_id}},\n  \"targetWalletId\": {{account2_id}},\n  \"amount\": 0\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        },
+        {
+          "name": "❌ Перевод с несуществующего счёта",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Error contains 'not found'\", function () {",
+                  "    pm.expect(pm.response.text().toLowerCase()).to.include(\"not found\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": 999999999999999,\n  \"targetWalletId\": {{account2_id}},\n  \"amount\": 100\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        },
+        {
+          "name": "❌ Перевод на несуществующий счёт",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Error contains 'not found'\", function () {",
+                  "    pm.expect(pm.response.text().toLowerCase()).to.include(\"not found\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": {{account1_id}},\n  \"targetWalletId\": 999999999999999,\n  \"amount\": 100\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        },
+        {
+          "name": "❌ Пустое тело запроса",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        },
+        {
+          "name": "❌ Некорректный формат суммы (3 знака после запятой)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Error contains 'decimal' or 'fraction'\", function () {",
+                  "    pm.expect(pm.response.text().toLowerCase()).to.include(\"decimal\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": {{account1_id}},\n  \"targetWalletId\": {{account2_id}},\n  \"amount\": 100.123\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        },
+        {
+          "name": "❌ Слишком большое число (11 цифр до запятой)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Error contains 'digits' or 'integer'\", function () {",
+                  "    pm.expect(pm.response.text().toLowerCase()).to.include(\"digit\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": {{account1_id}},\n  \"targetWalletId\": {{account2_id}},\n  \"amount\": 10000000000\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        },
+        {
+          "name": "❌ Отсутствует sourceWalletId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Error contains 'sourceWalletId'\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"sourceWalletId\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetWalletId\": {{account2_id}},\n  \"amount\": 100\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        },
+        {
+          "name": "❌ Отсутствует targetWalletId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Error contains 'targetWalletId'\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"targetWalletId\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": {{account1_id}},\n  \"amount\": 100\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        },
+        {
+          "name": "❌ Отсутствует amount",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Error contains 'amount'\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"amount\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": {{account1_id}},\n  \"targetWalletId\": {{account2_id}}\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        },
+        {
+          "name": "❌ Нулевой sourceWalletId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Error contains 'positive'\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"positive\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": 0,\n  \"targetWalletId\": {{account2_id}},\n  \"amount\": 100\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        },
+        {
+          "name": "❌ Нулевой targetWalletId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Error contains 'positive'\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"positive\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": {{account1_id}},\n  \"targetWalletId\": 0,\n  \"amount\": 100\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Граничные случаи",
+      "item": [
+        {
+          "name": "✅ Последовательные переводы",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Balance after transfer is 499.99\", function () {",
+                  "    pm.expect(jsonData.balance).to.eql(499.99);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": {{account1_id}},\n  \"targetWalletId\": {{account2_id}},\n  \"amount\": 100\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/accounts/transfer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["accounts", "transfer"]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "account1_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "account2_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "account3_id",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
