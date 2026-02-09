@@ -61,12 +61,30 @@ public class AccountServiceImpl implements AccountService {
             throw new InvalidTransferException("Cannot transfer to the same account");
         }
 
-        // Получаем счета с пессимистической блокировкой
-        AccountEntity sourceAccount = accountRepository.findByWalletIdForUpdate(request.sourceWalletId())
-                .orElseThrow(() -> new AccountNotFoundException("Source account not found: " + request.sourceWalletId()));
+        // Определяем порядок блокировки: сначала меньший walletId, затем больший
+        Long firstWalletId = request.sourceWalletId() < request.targetWalletId()
+                ? request.sourceWalletId()
+                : request.targetWalletId();
 
-        AccountEntity targetAccount = accountRepository.findByWalletIdForUpdate(request.targetWalletId())
-                .orElseThrow(() -> new AccountNotFoundException("Target account not found: " + request.targetWalletId()));
+        Long secondWalletId = request.sourceWalletId() < request.targetWalletId()
+                ? request.targetWalletId()
+                : request.sourceWalletId();
+
+        // Блокируем счета в одинаковом порядке
+        AccountEntity firstAccount = accountRepository.findByWalletIdForUpdate(firstWalletId)
+                .orElseThrow(() -> new AccountNotFoundException("Account not found: " + firstWalletId));
+
+        AccountEntity secondAccount = accountRepository.findByWalletIdForUpdate(secondWalletId)
+                .orElseThrow(() -> new AccountNotFoundException("Account not found: " + secondWalletId));
+
+        // Определяем, какой счёт источник, какой получатель
+        AccountEntity sourceAccount = request.sourceWalletId().equals(firstWalletId)
+                ? firstAccount
+                : secondAccount;
+
+        AccountEntity targetAccount = request.targetWalletId().equals(firstWalletId)
+                ? firstAccount
+                : secondAccount;
 
         // Проверка достаточности средств
         if (sourceAccount.getBalance().compareTo(request.amount()) < 0) {
