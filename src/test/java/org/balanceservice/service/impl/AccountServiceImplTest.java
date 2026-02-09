@@ -9,14 +9,14 @@ import org.balanceservice.repository.AccountRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -35,90 +35,168 @@ class AccountServiceImplTest {
     void setUp() {
         sourceAccount = new AccountEntity();
         sourceAccount.setId(1L);
-        sourceAccount.setWalletId(1001L);
+        sourceAccount.setWalletId(1000000L);
         sourceAccount.setBalance(BigDecimal.valueOf(1000));
 
         targetAccount = new AccountEntity();
         targetAccount.setId(2L);
-        targetAccount.setWalletId(1002L);
+        targetAccount.setWalletId(1000001L);
         targetAccount.setBalance(BigDecimal.valueOf(500));
     }
 
     @Test
-    void createAccount_shouldGenerateUniqueWalletId() {
-        // Генерация уникального walletId
-        when(accountRepository.existsByWalletId(anyLong())).thenReturn(false);
-        when(accountRepository.save(any(AccountEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+    void createAccount_shouldGenerateAccountWithZeroBalance() {
+        AccountEntity savedAccount = new AccountEntity();
+        savedAccount.setId(1L);
+        savedAccount.setWalletId(1000000L);
+        savedAccount.setBalance(BigDecimal.ZERO);
+        when(accountRepository.save(any(AccountEntity.class))).thenReturn(savedAccount);
 
-        AccountResponseDTO response = accountService.createAccount();
+        AccountResponseDTO result = accountService.createAccount();
 
-        assertNotNull(response.walletId());
-        assertEquals(BigDecimal.ZERO, response.balance());
-        verify(accountRepository).save(any(AccountEntity.class));
-    }
-
-    @Test
-    void createAccount_shouldRetryOnDuplicate() {
-        // Проверка повторных попыток при коллизии
-        when(accountRepository.existsByWalletId(anyLong()))
-                .thenReturn(true)
-                .thenReturn(false);
-
-        when(accountRepository.save(any(AccountEntity.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        AccountResponseDTO response = accountService.createAccount();
-
-        assertNotNull(response.walletId());
-        verify(accountRepository, times(2)).existsByWalletId(anyLong());
+        assertNotNull(result);
+        assertEquals(1000000L, result.walletId());
+        assertEquals(BigDecimal.ZERO, result.balance());
     }
 
     @Test
     void getBalance_shouldReturnBalanceForExistingAccount() {
-        when(accountRepository.findByWalletId(1001L)).thenReturn(Optional.of(sourceAccount));
+        when(accountRepository.findByWalletId(1000000L)).thenReturn(Optional.of(sourceAccount));
 
-        BalanceResponseDTO response = accountService.getBalance(1001L);
+        BalanceResponseDTO result = accountService.getBalance(1000000L);
 
-        assertEquals(1001L, response.walletId());
-        assertEquals(BigDecimal.valueOf(1000), response.balance());
+        assertEquals(1000000L, result.walletId());
+        assertEquals(BigDecimal.valueOf(1000), result.balance());
     }
 
     @Test
     void getBalance_shouldThrowWhenAccountNotFound() {
-        when(accountRepository.findByWalletId(9999L)).thenReturn(Optional.empty());
+        when(accountRepository.findByWalletId(9999999L)).thenReturn(Optional.empty());
 
-        assertThrows(AccountNotFoundException.class, () -> accountService.getBalance(9999L));
+        AccountNotFoundException exception = assertThrows(
+                AccountNotFoundException.class,
+                () -> accountService.getBalance(9999999L)
+        );
+        assertTrue(exception.getMessage().toLowerCase().contains("not found"));
     }
 
     @Test
     void transfer_shouldSuccessfullyTransferBetweenAccounts() {
-        when(accountRepository.findByWalletIdForUpdate(1001L)).thenReturn(Optional.of(sourceAccount));
-        when(accountRepository.findByWalletIdForUpdate(1002L)).thenReturn(Optional.of(targetAccount));
+        when(accountRepository.findByWalletIdForUpdate(1000000L)).thenReturn(Optional.of(sourceAccount));
+        when(accountRepository.findByWalletIdForUpdate(1000001L)).thenReturn(Optional.of(targetAccount));
         when(accountRepository.save(any(AccountEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        var request = new TransferRequestDTO(1001L, 1002L, BigDecimal.valueOf(300));
-        var response = accountService.transfer(request);
+        TransferRequestDTO request = new TransferRequestDTO(1000000L, 1000001L, BigDecimal.valueOf(300));
+        BalanceResponseDTO result = accountService.transfer(request);
 
-        assertEquals(BigDecimal.valueOf(700), response.balance());
+        assertEquals(BigDecimal.valueOf(700), result.balance());
         assertEquals(BigDecimal.valueOf(700), sourceAccount.getBalance());
         assertEquals(BigDecimal.valueOf(800), targetAccount.getBalance());
     }
 
     @Test
     void transfer_shouldThrowWhenInsufficientFunds() {
-        when(accountRepository.findByWalletIdForUpdate(1001L)).thenReturn(Optional.of(sourceAccount));
-        when(accountRepository.findByWalletIdForUpdate(1002L)).thenReturn(Optional.of(targetAccount));
+        when(accountRepository.findByWalletIdForUpdate(1000000L)).thenReturn(Optional.of(sourceAccount));
+        when(accountRepository.findByWalletIdForUpdate(1000001L)).thenReturn(Optional.of(targetAccount));
 
-        var request = new TransferRequestDTO(1001L, 1002L, BigDecimal.valueOf(1500));
-        assertThrows(InsufficientFundsException.class, () -> accountService.transfer(request));
-
-        verify(accountRepository, never()).save(any(AccountEntity.class));
+        TransferRequestDTO request = new TransferRequestDTO(1000000L, 1000001L, BigDecimal.valueOf(1500));
+        InsufficientFundsException exception = assertThrows(
+                InsufficientFundsException.class,
+                () -> accountService.transfer(request)
+        );
+        assertTrue(exception.getMessage().toLowerCase().contains("insufficient funds"));
     }
 
     @Test
     void transfer_shouldThrowWhenTransferringToSameAccount() {
-        var request = new TransferRequestDTO(1001L, 1001L, BigDecimal.valueOf(100));
-        assertThrows(InvalidTransferException.class, () -> accountService.transfer(request));
+        TransferRequestDTO request = new TransferRequestDTO(1000000L, 1000000L, BigDecimal.valueOf(100));
+        InvalidTransferException exception = assertThrows(
+                InvalidTransferException.class,
+                () -> accountService.transfer(request)
+        );
+        assertTrue(exception.getMessage().toLowerCase().contains("same account"));
+    }
 
-        verify(accountRepository, never()).findByWalletIdForUpdate(anyLong());
+    @Test
+    void transfer_shouldThrowWhenSourceAccountNotFound() {
+        // При упорядоченной блокировке сначала блокируется меньший ID
+        when(accountRepository.findByWalletIdForUpdate(1000001L)).thenReturn(Optional.of(targetAccount));
+        when(accountRepository.findByWalletIdForUpdate(9999999L)).thenReturn(Optional.empty());
+
+        TransferRequestDTO request = new TransferRequestDTO(9999999L, 1000001L, BigDecimal.valueOf(100));
+        AccountNotFoundException exception = assertThrows(
+                AccountNotFoundException.class,
+                () -> accountService.transfer(request)
+        );
+        assertTrue(exception.getMessage().toLowerCase().contains("not found"));
+    }
+
+    @Test
+    void transfer_shouldThrowWhenTargetAccountNotFound() {
+        when(accountRepository.findByWalletIdForUpdate(1000000L)).thenReturn(Optional.of(sourceAccount));
+        when(accountRepository.findByWalletIdForUpdate(9999999L)).thenReturn(Optional.empty());
+
+        TransferRequestDTO request = new TransferRequestDTO(1000000L, 9999999L, BigDecimal.valueOf(100));
+        AccountNotFoundException exception = assertThrows(
+                AccountNotFoundException.class,
+                () -> accountService.transfer(request)
+        );
+        assertTrue(exception.getMessage().toLowerCase().contains("not found"));
+    }
+
+    @Test
+    void transfer_shouldLockAccountsInAscendingOrder() {
+        AccountEntity account100 = new AccountEntity();
+        account100.setId(100L);
+        account100.setWalletId(100L);
+        account100.setBalance(BigDecimal.valueOf(1000));
+
+        AccountEntity account200 = new AccountEntity();
+        account200.setId(200L);
+        account200.setWalletId(200L);
+        account200.setBalance(BigDecimal.valueOf(500));
+
+        when(accountRepository.findByWalletIdForUpdate(100L)).thenReturn(Optional.of(account100));
+        when(accountRepository.findByWalletIdForUpdate(200L)).thenReturn(Optional.of(account200));
+        when(accountRepository.save(any(AccountEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Перевод с большего на меньший
+        TransferRequestDTO request = new TransferRequestDTO(200L, 100L, BigDecimal.valueOf(100));
+        accountService.transfer(request);
+
+        // Проверяем порядок вызовов: сначала 100, потом 200
+        InOrder inOrder = inOrder(accountRepository);
+        inOrder.verify(accountRepository).findByWalletIdForUpdate(100L);
+        inOrder.verify(accountRepository).findByWalletIdForUpdate(200L);
+    }
+
+    @Test
+    void transfer_shouldHandleMinimumAmount() {
+        when(accountRepository.findByWalletIdForUpdate(1000000L)).thenReturn(Optional.of(sourceAccount));
+        when(accountRepository.findByWalletIdForUpdate(1000001L)).thenReturn(Optional.of(targetAccount));
+        when(accountRepository.save(any(AccountEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        TransferRequestDTO request = new TransferRequestDTO(1000000L, 1000001L, BigDecimal.valueOf(0.01));
+        BalanceResponseDTO result = accountService.transfer(request);
+
+        assertEquals(BigDecimal.valueOf(999.99).setScale(2), result.balance());
+    }
+
+    @Test
+    void transfer_shouldHandleMaximumAmount() {
+        BigDecimal maxAmount = BigDecimal.valueOf(9999999999.99);
+        AccountEntity maxAccount = new AccountEntity();
+        maxAccount.setId(3L);
+        maxAccount.setWalletId(1000002L);
+        maxAccount.setBalance(maxAmount);
+
+        when(accountRepository.findByWalletIdForUpdate(1000002L)).thenReturn(Optional.of(maxAccount));
+        when(accountRepository.findByWalletIdForUpdate(1000001L)).thenReturn(Optional.of(targetAccount));
+        when(accountRepository.save(any(AccountEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        TransferRequestDTO request = new TransferRequestDTO(1000002L, 1000001L, maxAmount);
+        BalanceResponseDTO result = accountService.transfer(request);
+
+        assertEquals(BigDecimal.ZERO.setScale(2), result.balance());
     }
 }

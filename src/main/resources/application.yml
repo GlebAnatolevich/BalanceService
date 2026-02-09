@@ -6,22 +6,11 @@ spring:
     password:
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: validate
     show-sql: false
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.xml
 
 server:
   port: 8080
-
-# Настройки тестового профиля (отключён по умолчанию)
-test:
-  enabled: false
-
----
-# Конфигурация для профиля 'test'
-spring:
-  config:
-    activate:
-      on-profile: test
-
-test:
-  enabled: true

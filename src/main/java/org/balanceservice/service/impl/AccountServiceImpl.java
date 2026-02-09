@@ -7,7 +7,6 @@ import org.balanceservice.entity.AccountEntity;
 import org.balanceservice.exception.*;
 import org.balanceservice.repository.AccountRepository;
 import org.balanceservice.service.AccountService;
-import org.balanceservice.utils.NumberGenerator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
@@ -23,20 +22,8 @@ public class AccountServiceImpl implements AccountService {
     @Override
     @Transactional
     public AccountResponseDTO createAccount() {
-        Long walletId;
-        int attempts = 0;
-        final int MAX_ATTEMPTS = 10;
-
-        do {
-            walletId = NumberGenerator.generateWalletId();
-            attempts++;
-            if (attempts > MAX_ATTEMPTS) {
-                throw new IllegalStateException("Failed to generate unique wallet ID after " + MAX_ATTEMPTS + " attempts");
-            }
-        } while (accountRepository.existsByWalletId(walletId));
-
         AccountEntity account = new AccountEntity();
-        account.setWalletId(walletId);
+        // walletId будет сгенерирован через @SequenceGenerator
         account.setBalance(BigDecimal.ZERO);
 
         AccountEntity savedAccount = accountRepository.save(account);
@@ -71,6 +58,7 @@ public class AccountServiceImpl implements AccountService {
                 : request.sourceWalletId();
 
         // Блокируем счета в одинаковом порядке
+        // Таймаут блокировки задаётся в настройках репозитория
         AccountEntity firstAccount = accountRepository.findByWalletIdForUpdate(firstWalletId)
                 .orElseThrow(() -> new AccountNotFoundException("Account not found: " + firstWalletId));
 

@@ -24,16 +24,22 @@ public class AccountEntity {
     private Long id;
 
     /**
-     * Номер счёта (генерируется сервисом)
+     * Номер счёта
      */
-    @Column(name = "wallet_id", unique = true, nullable = false)
+    @Column(name = "wallet_id", unique = true, nullable = false, updatable = false)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "account_wallet_id_seq")
+    @SequenceGenerator(
+            name = "account_wallet_id_seq",
+            sequenceName = "account_wallet_id_seq",
+            allocationSize = 1
+    )
     private Long walletId;
 
     /**
      * Баланс счёта
      */
     @Column(name = "balance", precision = 19, scale = 2, nullable = false)
-    private BigDecimal balance;
+    private BigDecimal balance = BigDecimal.ZERO;
 
     /**
      * Версия для оптимистичной блокировки
