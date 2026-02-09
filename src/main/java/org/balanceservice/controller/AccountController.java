@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.*;
 
 /**
  * Контроллер для управления балансами банковских счетов.
- * Предоставляет 3 эндпоинта.
  */
 @RestController
 @RequestMapping("/accounts")
@@ -23,10 +22,12 @@ public class AccountController {
 
     /**
      * Открытие нового счёта с пустым балансом.
+     * В теле запроса передаётся имя владельца.
      */
     @PostMapping
-    public ResponseEntity<AccountResponseDTO> createAccount() {
-        return ResponseEntity.status(201).body(accountService.createAccount());
+    public ResponseEntity<AccountResponseDTO> createAccount(
+            @RequestBody @NotNull(message = "Request body cannot be null") @Valid CreateAccountRequestDTO request) {
+        return ResponseEntity.status(201).body(accountService.createAccount(request));
     }
 
     /**

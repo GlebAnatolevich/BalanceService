@@ -10,9 +10,10 @@ public interface AccountService {
 
     /**
      * Открытие нового счёта с пустым балансом.
+     * @param request тело запроса с именем владельца
      * @return информация о созданном счёте
      */
-    AccountResponseDTO createAccount();
+    AccountResponseDTO createAccount(CreateAccountRequestDTO request);
 
     /**
      * Получение баланса по номеру счёта.

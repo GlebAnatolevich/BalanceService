@@ -6,7 +6,8 @@ import java.math.BigDecimal;
 
 /**
  * Сущность банковского счёта.
- * Хранит номер счёта (walletId) и баланс.
+ * Хранит номер счёта (walletId), имя владельца и баланс.
+ * walletId назначается из sequence при создании.
  */
 @Entity
 @Table(name = "accounts")
@@ -24,16 +25,16 @@ public class AccountEntity {
     private Long id;
 
     /**
-     * Номер счёта
+     * Номер счёта (уникальный, назначается из sequence при создании)
      */
     @Column(name = "wallet_id", unique = true, nullable = false, updatable = false)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "account_wallet_id_seq")
-    @SequenceGenerator(
-            name = "account_wallet_id_seq",
-            sequenceName = "account_wallet_id_seq",
-            allocationSize = 1
-    )
     private Long walletId;
+
+    /**
+     * Имя владельца счёта
+     */
+    @Column(name = "owner_name", nullable = false)
+    private String ownerName;
 
     /**
      * Баланс счёта
